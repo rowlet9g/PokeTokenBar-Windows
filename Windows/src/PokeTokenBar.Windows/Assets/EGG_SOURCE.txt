@@ -1,0 +1,8 @@
+Generic Pokemon Egg sprite: https://github.com/PokeAPI/sprites/blob/1b3b7c0a538dd2226ae08d0d2f8955125075bbd4/sprites/pokemon/egg.png
+Raw source: https://raw.githubusercontent.com/PokeAPI/sprites/1b3b7c0a538dd2226ae08d0d2f8955125075bbd4/sprites/pokemon/egg.png
+Original PNG: 96x96, preserved without modification.
+SHA-256: 368c7b805ef6b2bbafcc97a9a2abe09cac3984fd3efdc4c9c931735e2bc0f288
+Display crop: x=34, y=34, width=28, height=30; transparent margins only.
+Used for every egg in HOME and the floating pet. Does not determine hatch species.
+Pokemon image contents are Copyright The Pokemon Company.
+Repository license notice is included in PokeAPI-sprites-LICENSE.txt.

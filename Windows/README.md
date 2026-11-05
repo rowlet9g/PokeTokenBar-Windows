@@ -52,6 +52,12 @@ Windows layered-window hit testing then passes clicks through sprite margins
 and other transparent pixels to the underlying application, while visible pixels
 still support opening, dragging, and the context menu at every pet size.
 
+HOME and the floating pet share the bundled PokéAPI `egg.png` for every egg,
+including shop eggs with rarity guarantees. The original transparent PNG is
+cropped only at display time and scaled with nearest-neighbor sampling. Asset
+provenance ships in `ThirdParty/PokeAPI-egg-SOURCE.txt`. The egg image has no
+effect on species selection, rarity, shiny rolls, or Manaphy eligibility.
+
 Indexed hatch selection halves the capture-rate weight of each base species with
 a completed companion (integer division, minimum 1), while keeping duplicates
 possible. Released-only companions do not count. Repeat hatches save a 2x growth

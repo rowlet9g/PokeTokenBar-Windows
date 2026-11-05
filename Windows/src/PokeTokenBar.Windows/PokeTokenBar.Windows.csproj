@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <Resource Include="..\..\..\assets\icon.png" Link="Assets\icon.png" />
+    <Resource Include="Assets\egg.png" />
+    <None Update="Assets\EGG_SOURCE.txt" Link="ThirdParty\PokeAPI-egg-SOURCE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

@@ -1,6 +1,7 @@
 <Window x:Class="PokeTokenBar.Windows.FloatingPetWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:PokeTokenBar.Windows"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
@@ -31,21 +32,11 @@
                                TextWrapping="Wrap" FontSize="13" />
                 </Border>
             </Popup>
-            <Viewbox x:Name="EggVisual" Stretch="Uniform">
-                <Canvas Width="100" Height="112">
-                    <Path Fill="#FF171A21"
-                          Stroke="#FFFF5E46"
-                          StrokeThickness="7"
-                          StrokeLineJoin="Round"
-                          Data="M 50,7 C 28,7 12,42 12,73 C 12,95 27,105 50,105 C 73,105 88,95 88,73 C 88,42 72,7 50,7 Z" />
-                    <Path Stroke="#FFFF5E46"
-                          StrokeThickness="7"
-                          StrokeStartLineCap="Round"
-                          StrokeEndLineCap="Round"
-                          StrokeLineJoin="Round"
-                          Data="M 27,68 L 43,53 L 57,69 L 72,54" />
-                </Canvas>
-            </Viewbox>
+            <Image x:Name="EggVisual"
+                   Source="{x:Static local:EggSprite.Source}"
+                   Stretch="Uniform"
+                   SnapsToDevicePixels="True"
+                   RenderOptions.BitmapScalingMode="NearestNeighbor" />
             <TextBlock x:Name="FallbackText"
                        HorizontalAlignment="Center"
                        VerticalAlignment="Center"
