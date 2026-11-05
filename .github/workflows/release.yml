@@ -62,10 +62,17 @@ jobs:
         run: |
           $downloadDirectory = Join-Path $env:RUNNER_TEMP "inno-setup"
           New-Item -ItemType Directory -Path $downloadDirectory -Force | Out-Null
-          gh release download "is-7_1_0" --repo "jrsoftware/issrc" --pattern "innosetup-7.1.0-x64.exe" --dir $downloadDirectory
+          $innoReleaseTag = "is-7_1_0"
+          gh release download $innoReleaseTag --repo "jrsoftware/issrc" --pattern "innosetup-7.1.0-x64.exe" --dir $downloadDirectory
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup download failed with exit code $LASTEXITCODE."
+          }
           $installer = Join-Path $downloadDirectory "innosetup-7.1.0-x64.exe"
-          gh release verify-asset $installer --repo "jrsoftware/issrc"
-          $process = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/CURRENTUSER", "/NORESTART", "/SUPPRESSMSGBOXES", "/SP-") -Wait -PassThru
+          gh release verify-asset $innoReleaseTag $installer --repo "jrsoftware/issrc"
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup asset verification failed with exit code $LASTEXITCODE."
+          }
+          $process = Start-Process -FilePath $installer -ArgumentList @("/VERYSILENT", "/CURRENTUSER", "/NORESTART", "/SUPPRESSMSGBOXES", "/SP-") -WindowStyle Hidden -Wait -PassThru
           if ($process.ExitCode -ne 0) {
             throw "Inno Setup installation failed with exit code $($process.ExitCode)."
           }
