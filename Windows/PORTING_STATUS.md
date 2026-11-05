@@ -29,7 +29,7 @@ available through Git history and the upstream project, not in the active tree.
 | Today/week/month totals | Complete | Windows locale controls the week boundary. |
 | Provider usage dashboard | Complete | TOKENS shows period totals, provider shares, per-model totals/shares for all three periods, today input/output/cache, and refresh/error status. Model identifiers are retained from local records; missing identifiers are explicitly unknown. |
 | Official usage limits | Partial | Codex app-server, Claude Code OAuth, and Antigravity Cloud Code 5-hour/weekly buckets are read and shown on HOME; other providers' official APIs remain outside this slice. |
-| Egg, hatch, growth, evolution | Complete | C# owns persistence and balance rules. |
+| Egg, hatch, growth, evolution | Complete | C# owns persistence and balance rules. Version 1.0.3 uses the bundled classic egg sprite in HOME and the floating pet without changing hatch rules. |
 | Evolution branch selection and plan recovery | Implemented | Branches leading to uncompleted final forms are preferred. Complete saved routes are retained without rerolling; truncated routes are extended from the reached form. |
 | Collection-aware hatch weights and repeat growth | Included in 0.6.5 | Completed base species use half the integer capture-rate weight (minimum 1); new repeat hatches save a 2x growth bonus. Old active saves retain their original stage costs. |
 | Ditto disguise/reveal | Implemented | Common evolving hatches roll 1/128; first evolution reveals Ditto, preserving nature, shiny status and overflow. Disguised shiny appearance is hidden. |
@@ -62,6 +62,20 @@ available through Git history and the upstream project, not in the active tree.
   or SmartScreen prompt has been checked.
 
 ## Implementation notes and remaining work
+
+### Classic egg sprite (2026-11-05; included in 1.0.3)
+
+- HOME and the floating pet share the pinned PokéAPI `egg.png` for every egg,
+  including shop rarity guarantees. No special Manaphy egg artwork is used;
+  species selection, rarity guarantees, shiny rolls and saved growth are unchanged.
+- The unmodified PNG is embedded as a WPF resource. Display-time cropping removes
+  transparent margins, and nearest-neighbor scaling preserves the original pixels.
+  The source/hash notice ships with the existing sprite license in `ThirdParty`.
+- Isolated WPF checks covered all three egg guarantees and egg/Pokémon transitions;
+  Manaphy remained a candidate and successfully hatched from an isolated save.
+  The 40-case floating-pet hit test also passed with the new sprite.
+- Release build and all 324 tests passed. Public release assets and updater
+  discovery are verified separately from executing an installer on a user's PC.
 
 ### Floating pet transparent margins (2026-10-27; included in 1.0.2)
 
