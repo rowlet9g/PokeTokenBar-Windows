@@ -42,7 +42,7 @@ available through Git history and the upstream project, not in the active tree.
 | Persistence diagnostics | Complete | Diagnostics remain in logs rather than the user-facing popup. |
 | Settings and startup | Complete | Refresh, topmost, notifications, floating pet, and login startup persist. |
 | Growth and shop difficulty | Included in 0.7.0 | Independent 10%-200% logarithmic sliders, explicit Save, progress fraction preservation, fixed candy XP and consistent scaled prices. |
-| Bag and shop | Complete | Wallet, inventory, confirmations, items, and paid egg rerolls are implemented. |
+| Bag and shop | Complete | Wallet, inventory, confirmations, items, and paid egg rerolls are implemented. Version 1.0.4 improves confirmation contrast, text size and action-button distinction. |
 | Save transfer | Complete | Versioned import/export, validation, rebasing, and recovery backups are implemented. |
 | Usage providers | Implemented; new adapters need live validation | Twelve local providers: existing five plus Claude Code, OpenCode, Hermes Agent, Grok CLI, Kiro CLI (estimated), Pi Agent, and omp. See the local-provider reference for accounting limitations. |
 | Distribution | Partial | ZIP, checksums, installer, and tag-triggered release workflow are implemented; this does not imply a published release. Authenticode signing remains. |
@@ -62,6 +62,18 @@ available through Git history and the upstream project, not in the active tree.
   or SmartScreen prompt has been checked.
 
 ## Implementation notes and remaining work
+
+### Item confirmation readability (2026-11-30; included in 1.0.4)
+
+- Bag and shop confirmations share a light-blue panel and larger dark text.
+  Blue confirmation buttons retain white text on hover/press and remain visually
+  distinct from cancellation. Longer shop warnings wrap inside the panel.
+- Item-use prompts specify one item and clear the previous result message before
+  confirmation. Inventory, prices, effects and growth calculations are unchanged.
+- Actual WPF rendering at 100% and 150% was inspected. An isolated save retained
+  42 candies after cancellation; confirmation consumed one and added 100M growth.
+- Release build and all 324 tests passed. Installed user data is not used by the
+  visual fixture, and release validation does not execute the installer locally.
 
 ### Classic egg sprite (2026-11-05; included in 1.0.3)
 
