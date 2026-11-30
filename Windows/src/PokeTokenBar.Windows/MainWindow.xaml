@@ -242,6 +242,57 @@
             </Setter>
         </Style>
 
+        <Style x:Key="ConfirmationPanel" TargetType="Border">
+            <Setter Property="Margin" Value="0,2,0,8" />
+            <Setter Property="Padding" Value="12" />
+            <Setter Property="Background" Value="#FFEAF3FF" />
+            <Setter Property="BorderBrush" Value="#FF96BDF2" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="9" />
+        </Style>
+
+        <Style x:Key="ConfirmationText" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#FF202124" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="LineHeight" Value="18" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+
+        <Style x:Key="ConfirmationButton" TargetType="Button" BasedOn="{StaticResource ModernActionButton}">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="#FF0064D2" />
+            <Setter Property="BorderBrush" Value="#FF0064D2" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ConfirmBorder"
+                                Padding="{TemplateBinding Padding}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="8">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ConfirmBorder" Property="Background" Value="#FF0055B5" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ConfirmBorder" Property="Background" Value="#FF004794" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ConfirmBorder" Property="BorderBrush" Value="#FF202124" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.45" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="ModernScrollThumb" TargetType="Thumb">
             <Setter Property="Background" Value="#FFC7C7CC" />
             <Setter Property="Template">
@@ -650,25 +701,18 @@
                     </Border>
                     <StackPanel x:Name="ShopItemsPanel" />
                     <Border x:Name="ShopConfirmationPanel"
-                            Margin="0,2,0,8"
-                            Padding="10"
-                            Background="#FF263E4B"
-                            BorderBrush="#FF3C8DAA"
-                            BorderThickness="1"
-                            CornerRadius="9"
+                            Style="{StaticResource ConfirmationPanel}"
                             Visibility="Collapsed">
                         <StackPanel>
                             <TextBlock x:Name="ShopConfirmationText"
-                                       Foreground="#FF202124"
-                                       FontSize="10"
-                                       TextWrapping="Wrap" />
+                                       Style="{StaticResource ConfirmationText}" />
                             <StackPanel Margin="0,8,0,0"
                                         HorizontalAlignment="Right"
                                         Orientation="Horizontal">
                                 <Button x:Name="ConfirmPurchaseButton"
                                         Margin="0,0,6,0"
                                         Padding="10,4"
-                                        Style="{StaticResource ModernActionButton}"
+                                        Style="{StaticResource ConfirmationButton}"
                                         Click="ConfirmPurchaseButton_OnClick"
                                         Content="구매 확정" />
                                 <Button Padding="10,4"
@@ -712,24 +756,17 @@
                                    Text="아직 보유한 아이템이 없습니다" />
                     </StackPanel>
                     <Border x:Name="BagConfirmationPanel"
-                            Margin="0,2,0,8"
-                            Padding="10"
-                            Background="#FF263E4B"
-                            BorderBrush="#FF3C8DAA"
-                            BorderThickness="1"
-                            CornerRadius="9"
+                            Style="{StaticResource ConfirmationPanel}"
                             Visibility="Collapsed">
                         <StackPanel>
                             <TextBlock x:Name="BagConfirmationText"
-                                       Foreground="#FF202124"
-                                       FontSize="10"
-                                       TextWrapping="Wrap" />
+                                       Style="{StaticResource ConfirmationText}" />
                             <StackPanel Margin="0,8,0,0"
                                         HorizontalAlignment="Right"
                                         Orientation="Horizontal">
                                 <Button Margin="0,0,6,0"
                                         Padding="10,4"
-                                        Style="{StaticResource ModernActionButton}"
+                                        Style="{StaticResource ConfirmationButton}"
                                         Click="ConfirmUseButton_OnClick"
                                         Content="사용 확정" />
                                 <Button Padding="10,4"

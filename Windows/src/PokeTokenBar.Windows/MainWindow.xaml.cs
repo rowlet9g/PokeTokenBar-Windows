@@ -1312,7 +1312,8 @@ public partial class MainWindow : Window
         }
 
         _pendingUse = kind;
-        BagConfirmationText.Text = $"현재 포켓몬에게 {ItemName(kind)}을(를) 사용하겠습니까?";
+        BagStatusText.Text = string.Empty;
+        BagConfirmationText.Text = $"현재 포켓몬에게 {ItemName(kind)} 1개를 사용하겠습니까?";
         BagConfirmationPanel.Visibility = Visibility.Visible;
     }
 
