@@ -28,6 +28,7 @@
           CopyToOutputDirectory="PreserveNewest" />
     <None Update="Fixtures\CodexSubagent\*.jsonl"
           CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures\Sprites\*.gif" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

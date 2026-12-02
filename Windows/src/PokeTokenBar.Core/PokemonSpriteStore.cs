@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Text.Json;
 
 namespace PokeTokenBar.Core;
 
@@ -12,6 +13,18 @@ public sealed class PokemonSpriteStore
     public const string SourceRevision = "8491ffde1b247e4de574d4bb8e24b7bd9fa876fa";
     private readonly ConcurrentDictionary<string, DateTimeOffset> _retryAfter = new();
     private readonly SemaphoreSlim _downloadGate = new(1, 1);
+    private static readonly Lazy<Dictionary<string, HashSet<int>>> AnimatedAssets = new(() =>
+    {
+        using var stream = typeof(PokemonSpriteStore).Assembly.GetManifestResourceStream("PokemonAnimatedSprites.json")!;
+        using var json = JsonDocument.Parse(stream);
+        if (json.RootElement.GetProperty("revision").GetString() != SourceRevision)
+            throw new InvalidDataException("Sprite index revision does not match the asset source.");
+        return new[] { "front", "shiny", "back", "backShiny" }.ToDictionary(key => key,
+            key => json.RootElement.GetProperty(key).EnumerateArray().Select(id => id.GetInt32()).ToHashSet());
+    });
+
+    public static bool SupportsAnimation(int speciesId, bool shiny, bool back = false) =>
+        AnimatedAssets.Value[back ? shiny ? "backShiny" : "back" : shiny ? "shiny" : "front"].Contains(speciesId);
 
     public PokemonSpriteStore(HttpClient httpClient, string cacheDirectory, BundledPokemonCatalog? catalog = null)
     {
@@ -25,11 +38,23 @@ public sealed class PokemonSpriteStore
         int speciesId,
         bool shiny,
         CancellationToken cancellationToken = default,
-        bool back = false)
+        bool back = false,
+        bool animated = false)
     {
         if (!PokemonAssets.HasSprite(speciesId))
         {
             return null;
+        }
+
+        if (animated && SupportsAnimation(speciesId, shiny, back))
+        {
+            var facing = back ? "back/" : "";
+            var color = shiny ? "shiny/" : "";
+            var file = $"{SourceRevision}-{(back ? "back-" : "")}{(shiny ? "shiny-" : "")}{speciesId}.gif";
+            var animation = await ReadOptionalSpriteAsync(file,
+                $"versions/generation-v/black-white/animated/{facing}{color}{speciesId}.gif", cancellationToken, gif: true)
+                .ConfigureAwait(false);
+            if (animation is not null) return animation;
         }
 
         if (back)
@@ -41,6 +66,7 @@ public sealed class PokemonSpriteStore
             if (remote is not null) return remote;
             // Some species have no back art. Keep the real front sprite visible,
             // including when offline; never replace a missing back with a mirror.
+            return await GetSpriteAsync(speciesId, shiny, cancellationToken, animated: animated).ConfigureAwait(false);
         }
 
         // Release-pinned assets take precedence over legacy caches and need no network.
@@ -99,13 +125,13 @@ public sealed class PokemonSpriteStore
     }
 
     private async Task<byte[]?> ReadOptionalSpriteAsync(string fileName, string assetPath,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool gif = false)
     {
         await _downloadGate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             var path = Path.Combine(_cacheDirectory, fileName);
-            var cached = await ReadValidPngAsync(path, cancellationToken).ConfigureAwait(false);
+            var cached = await ReadValidPngAsync(path, cancellationToken, gif).ConfigureAwait(false);
             if (cached is not null) return cached;
             if (_retryAfter.TryGetValue(fileName, out var retry) && retry > DateTimeOffset.UtcNow) return null;
             try
@@ -121,7 +147,7 @@ public sealed class PokemonSpriteStore
                     return null;
                 }
                 response.EnsureSuccessStatusCode();
-                const int limit = 1_048_576;
+                const int limit = 4_194_304;
                 if (response.Content.Headers.ContentLength is > limit) throw new InvalidDataException("Sprite is too large.");
                 await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
                 using var buffer = new MemoryStream();
@@ -133,7 +159,7 @@ public sealed class PokemonSpriteStore
                     buffer.Write(chunk, 0, read);
                 }
                 var bytes = buffer.ToArray();
-                if (!HasPngSignature(bytes)) throw new InvalidDataException("Invalid sprite image.");
+                if (!(gif ? HasGifSignature(bytes) : HasPngSignature(bytes))) throw new InvalidDataException("Invalid sprite image.");
                 var temporary = $"{path}.tmp-{Guid.NewGuid():N}";
                 try
                 {
@@ -158,7 +184,7 @@ public sealed class PokemonSpriteStore
 
     private static async Task<byte[]?> ReadValidPngAsync(
         string path,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken, bool gif = false)
     {
         if (!File.Exists(path))
         {
@@ -167,8 +193,9 @@ public sealed class PokemonSpriteStore
 
         try
         {
+            if (new FileInfo(path).Length > 4_194_304) return null;
             var bytes = await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false);
-            return HasPngSignature(bytes) ? bytes : null;
+            return (gif ? HasGifSignature(bytes) : HasPngSignature(bytes)) ? bytes : null;
         }
         catch (IOException)
         {
@@ -183,4 +210,7 @@ public sealed class PokemonSpriteStore
     private static bool HasPngSignature(ReadOnlySpan<byte> bytes) =>
         bytes.Length >= PngSignature.Length
         && bytes[..PngSignature.Length].SequenceEqual(PngSignature);
+
+    private static bool HasGifSignature(ReadOnlySpan<byte> bytes) => bytes.Length >= 13
+        && (bytes[..6].SequenceEqual("GIF89a"u8) || bytes[..6].SequenceEqual("GIF87a"u8));
 }

@@ -34,6 +34,7 @@ public sealed class AppSettingsStoreTests
             LaunchAtLogin = true,
             FloatingPetEnabled = true,
             AlwaysFacesBack = true,
+            AnimationQuality = SpriteAnimationQuality.Smooth,
             FloatingPetSize = 128,
             FloatingPetLeft = 321.5,
             FloatingPetTop = 123.5,
@@ -48,6 +49,7 @@ public sealed class AppSettingsStoreTests
         Assert.True(restored.LaunchAtLogin);
         Assert.True(restored.FloatingPetEnabled);
         Assert.True(restored.AlwaysFacesBack);
+        Assert.Equal(SpriteAnimationQuality.Smooth, restored.AnimationQuality);
         Assert.Equal(128, restored.FloatingPetSize);
         Assert.Equal(321.5, restored.FloatingPetLeft);
         Assert.Equal(123.5, restored.FloatingPetTop);

@@ -908,12 +908,27 @@
                             <Border Height="1" Margin="0,0,0,14" Background="#FFD9DADD" />
 
                             <DockPanel Margin="0,0,0,14">
-                                <CheckBox x:Name="AlwaysFacesBackCheckBox" DockPanel.Dock="Right"
+                                <CheckBox x:Name="AlwaysFacesBackCheckBox" DockPanel.Dock="Right" AutomationProperties.Name="항상 뒷모습 표시"
                                           Style="{StaticResource ModernToggleCheckBox}"
                                           VerticalAlignment="Center" Click="SettingsControls_OnChanged" />
                                 <StackPanel>
                                     <TextBlock Text="항상 뒷모습 표시" Foreground="#FF202124" FontSize="12" FontWeight="SemiBold" />
                                     <TextBlock Text="끄면 3시간 쉬었을 때만 삐져서 뒤돌아요" Foreground="#FF81858C" FontSize="9" Margin="0,2,18,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Margin="0,0,0,14" Background="#FFD9DADD" />
+
+                            <DockPanel Margin="0,0,0,14">
+                                <ComboBox x:Name="AnimationQualityComboBox" DockPanel.Dock="Right" Width="110" Height="26" AutomationProperties.Name="스프라이트 애니메이션"
+                                          Style="{StaticResource ModernComboBox}" SelectionChanged="SettingsControls_OnChanged">
+                                    <ComboBoxItem Tag="PowerSaver" Content="배터리 절약" />
+                                    <ComboBoxItem Tag="Balanced" Content="기본" />
+                                    <ComboBoxItem Tag="Smooth" Content="부드럽게" />
+                                    <ComboBoxItem Tag="Still" Content="정지" />
+                                </ComboBox>
+                                <StackPanel>
+                                    <TextBlock Text="스프라이트 애니메이션" Foreground="#FF202124" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock Text="지원되는 포켓몬만 움직입니다" Foreground="#FF81858C" FontSize="9" Margin="0,2,18,0" />
                                 </StackPanel>
                             </DockPanel>
                             <Border Height="1" Margin="0,0,0,14" Background="#FFD9DADD" />

@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     private FreshEggTier? _pendingEggPurchase;
     private bool _pendingEggShinyConfirmed;
     private CompanionItemKind? _pendingUse;
+    private readonly PokemonSpritePlayer _spritePlayer;
 
     public MainWindow(
         UsageStore usageStore,
@@ -56,6 +57,8 @@ public partial class MainWindow : Window
         _applicationToken = applicationToken;
         _discoveredSshHosts = discoveredSshHosts ?? WindowsSshHostDiscovery.Discover();
         InitializeComponent();
+        _spritePlayer = new PokemonSpritePlayer(PokemonImage);
+        Closed += (_, _) => _spritePlayer.Dispose();
         InitializeCollectionControls();
         HeaderVersionText.Text = $"v{ProductVersion}";
         Title = $"PokeTokenBar v{ProductVersion}";
@@ -84,6 +87,10 @@ public partial class MainWindow : Window
             LaunchAtLoginCheckBox.IsChecked = settings.LaunchAtLogin;
             FloatingPetCheckBox.IsChecked = settings.FloatingPetEnabled;
             AlwaysFacesBackCheckBox.IsChecked = settings.AlwaysFacesBack;
+            AnimationQualityComboBox.SelectedItem = AnimationQualityComboBox.Items.OfType<ComboBoxItem>()
+                .First(item => item.Tag?.ToString() == settings.AnimationQuality.ToString());
+            _spritePlayer.SetQuality(settings.AnimationQuality);
+            if (IsVisible) StartIdleAnimation();
             ApplyRemoteCodexHosts(settings.RemoteCodexSshHosts);
             Topmost = settings.AlwaysOnTop;
 
@@ -144,6 +151,9 @@ public partial class MainWindow : Window
 
     private void StartIdleAnimation()
     {
+        CompanionIdleTranslate.BeginAnimation(TranslateTransform.YProperty, null);
+        CompanionIdleTranslate.Y = 0;
+        if (_spritePlayer.IsAnimated || _currentSettings.AnimationQuality == SpriteAnimationQuality.Still) return;
         if (!SystemParameters.ClientAreaAnimation)
         {
             return;
@@ -430,13 +440,13 @@ public partial class MainWindow : Window
 
     public void SetPokemonSprite(byte[]? bytes)
     {
-        if (bytes is null)
-        {
-            PokemonImage.Source = null;
-            return;
-        }
+        SetPokemonAnimation(bytes is null ? null : DecodedPokemonSprite.Decode(bytes));
+    }
 
-        PokemonImage.Source = CropSprite(bytes);
+    public void SetPokemonAnimation(DecodedPokemonSprite? sprite)
+    {
+        _spritePlayer.SetSprite(sprite, _currentSettings.AnimationQuality);
+        if (IsVisible) StartIdleAnimation();
     }
 
     private int _evolutionGeneration;
@@ -1387,6 +1397,9 @@ public partial class MainWindow : Window
             LaunchAtLogin = LaunchAtLoginCheckBox.IsChecked == true,
             FloatingPetEnabled = FloatingPetCheckBox.IsChecked == true,
             AlwaysFacesBack = AlwaysFacesBackCheckBox.IsChecked == true,
+            AnimationQuality = AnimationQualityComboBox.SelectedItem is ComboBoxItem qualityItem
+                && Enum.TryParse<SpriteAnimationQuality>(qualityItem.Tag?.ToString(), out var quality)
+                ? quality : SpriteAnimationQuality.PowerSaver,
             FloatingPetSize = petSize,
         });
     }

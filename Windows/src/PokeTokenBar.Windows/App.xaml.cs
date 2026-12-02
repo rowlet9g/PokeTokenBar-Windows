@@ -35,7 +35,13 @@ public partial class App : System.Windows.Application
     private bool _homeSpriteShiny;
     private int? _representativeSpriteId;
     private bool _representativeSpriteShiny;
-    private bool _spritesFaceBack;
+    private bool _homeSpriteReady;
+    private bool _representativeSpriteReady;
+    private readonly Dictionary<SpriteKey, (byte[] Bytes, DecodedPokemonSprite Sprite)> _decodedSprites = new();
+    private readonly HashSet<SpriteKey> _unreadableAnimations = new();
+    private readonly record struct SpriteKey(int Id, bool Shiny, bool Back, bool Animated);
+    private SpriteAnimationQuality EffectiveAnimationQuality => SystemParameters.ClientAreaAnimation
+        ? _settings.AnimationQuality : SpriteAnimationQuality.Still;
     private readonly EggPrayerRefreshGate _prayerRefreshGate = new();
 
     private bool CompanionFacesBack => _companionStore is { } companion && _usageStore is { } usage
@@ -580,22 +586,22 @@ public partial class App : System.Windows.Application
 
         var generation = Interlocked.Increment(ref _spriteGeneration);
         var back = CompanionFacesBack;
-        var facingChanged = back != _spritesFaceBack;
-        _spritesFaceBack = back;
         var homeId = _companionStore.CurrentSpeciesId;
         var homeShiny = _companionStore.IsCurrentPokemonShiny;
         var representative = _companionStore.Representative;
-        if (homeId != _homeSpriteId || homeShiny != _homeSpriteShiny || homeId is null || facingChanged)
+        if (homeId != _homeSpriteId || homeShiny != _homeSpriteShiny || homeId is null)
         {
             _popover.SetPokemonSprite(null);
+            _homeSpriteReady = false;
             _homeSpriteId = homeId;
             _homeSpriteShiny = homeShiny;
         }
         if (representative.SpeciesId != _representativeSpriteId || representative.IsShiny != _representativeSpriteShiny
-            || representative.SpeciesId is null || facingChanged)
+            || representative.SpeciesId is null)
         {
             _floatingPet?.SetPokemonSprite(null);
             _trayIcon?.UpdatePokemonSprite(null);
+            _representativeSpriteReady = false;
             _representativeSpriteId = representative.SpeciesId;
             _representativeSpriteShiny = representative.IsShiny;
         }
@@ -614,26 +620,37 @@ public partial class App : System.Windows.Application
 
         try
         {
+            // Show the bundled front immediately; optional art must not leave a
+            // blank companion while the first download is pending or offline.
+            if ((updateHome && !_homeSpriteReady) || (updateRepresentative && !_representativeSpriteReady))
+            {
+                var front = await _spriteStore.GetSpriteAsync(speciesId, shiny, _refreshCancellation.Token);
+                if (front is not null) await PresentSpriteAsync(new(speciesId, shiny, false, false), front,
+                    generation, updateHome, updateRepresentative);
+            }
+            var key = new SpriteKey(speciesId, shiny, back, EffectiveAnimationQuality != SpriteAnimationQuality.Still);
+            if (_unreadableAnimations.Contains(key)) key = key with { Animated = false };
             var bytes = await _spriteStore.GetSpriteAsync(
                 speciesId,
                 shiny,
-                _refreshCancellation.Token, back: back);
+                _refreshCancellation.Token, back: back, animated: key.Animated);
             if (generation != Volatile.Read(ref _spriteGeneration)
                 || _refreshCancellation.IsCancellationRequested)
             {
                 return;
             }
 
-            await Dispatcher.InvokeAsync(() =>
+            if (bytes is not null)
             {
-                if (generation != Volatile.Read(ref _spriteGeneration)) return;
-                if (updateHome) _popover?.SetPokemonSprite(bytes);
-                if (updateRepresentative)
+                try { await PresentSpriteAsync(key, bytes, generation, updateHome, updateRepresentative); }
+                catch (InvalidDataException) when (key.Animated)
                 {
-                    _floatingPet?.SetPokemonSprite(bytes);
-                    _trayIcon?.UpdatePokemonSprite(bytes);
+                    _unreadableAnimations.Add(key);
+                    var fallback = await _spriteStore.GetSpriteAsync(speciesId, shiny, _refreshCancellation.Token, back: back);
+                    if (fallback is not null) await PresentSpriteAsync(key with { Animated = false }, fallback,
+                        generation, updateHome, updateRepresentative);
                 }
-            });
+            }
         }
         catch (OperationCanceledException) when (_refreshCancellation.IsCancellationRequested)
         {
@@ -647,6 +664,30 @@ public partial class App : System.Windows.Application
             // The name and growth state remain useful while the sprite host is offline.
             LogSpriteError(speciesId, shiny, error.Message);
         }
+    }
+
+    private async Task PresentSpriteAsync(SpriteKey key, byte[] bytes, int generation, bool home, bool representative)
+    {
+        if (generation != _spriteGeneration || _refreshCancellation.IsCancellationRequested) return;
+        if (!_decodedSprites.TryGetValue(key, out var cached) || !cached.Bytes.AsSpan().SequenceEqual(bytes))
+        {
+            var decoded = await Task.Run(() => DecodedPokemonSprite.Decode(bytes), _refreshCancellation.Token);
+            if (generation != _spriteGeneration || _refreshCancellation.IsCancellationRequested) return;
+            cached = (bytes, decoded);
+            if (_decodedSprites.Count >= 4) _decodedSprites.Remove(_decodedSprites.Keys.First());
+            _decodedSprites[key] = cached;
+        }
+        await Dispatcher.InvokeAsync(() =>
+        {
+            if (generation != _spriteGeneration || _refreshCancellation.IsCancellationRequested) return;
+            if (home) { _popover?.SetPokemonAnimation(cached.Sprite); _homeSpriteReady = true; }
+            if (representative)
+            {
+                _floatingPet?.SetPokemonAnimation(cached.Sprite);
+                _trayIcon?.UpdatePokemonAnimation(cached.Sprite, EffectiveAnimationQuality);
+                _representativeSpriteReady = true;
+            }
+        });
     }
 
     private void FloatingPet_OnOpenRequested(object? sender, EventArgs e) => TogglePopover();

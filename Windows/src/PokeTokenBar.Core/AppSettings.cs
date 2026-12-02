@@ -3,6 +3,18 @@ using System.Text.Json.Serialization;
 
 namespace PokeTokenBar.Core;
 
+public enum SpriteAnimationQuality { PowerSaver, Balanced, Smooth, Still }
+
+public static class SpriteAnimationTiming
+{
+    public static TimeSpan FrameInterval(SpriteAnimationQuality quality) => quality switch
+    {
+        SpriteAnimationQuality.Smooth => TimeSpan.FromMilliseconds(100),
+        SpriteAnimationQuality.Balanced => TimeSpan.FromMilliseconds(200),
+        _ => TimeSpan.FromMilliseconds(400),
+    };
+}
+
 public sealed record AppSettings
 {
     public const int DefaultRefreshIntervalSeconds = 30;
@@ -21,6 +33,8 @@ public sealed record AppSettings
 
     public bool AlwaysFacesBack { get; init; }
 
+    public SpriteAnimationQuality AnimationQuality { get; init; } = SpriteAnimationQuality.PowerSaver;
+
     public int FloatingPetSize { get; init; } = 96;
 
     public double GrowthDifficulty { get; init; } = PokemonBalance.DefaultDifficulty;
@@ -36,6 +50,7 @@ public sealed record AppSettings
         RefreshIntervalSeconds = Math.Clamp(RefreshIntervalSeconds, 30, 60 * 60),
         RemoteCodexSshHosts = string.Join(", ", ParseRemoteCodexSshHosts(RemoteCodexSshHosts)),
         FloatingPetSize = Math.Clamp(FloatingPetSize, 64, 160),
+        AnimationQuality = Enum.IsDefined(AnimationQuality) ? AnimationQuality : SpriteAnimationQuality.PowerSaver,
         GrowthDifficulty = PokemonBalance.ClampDifficulty(GrowthDifficulty),
         ShopDifficulty = PokemonBalance.ClampDifficulty(ShopDifficulty),
         FloatingPetLeft = NormalizeCoordinate(FloatingPetLeft),

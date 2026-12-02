@@ -8,6 +8,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Interop;
 using PokeTokenBar.Core;
+using PokeTokenBar.Platform.Windows;
 
 namespace PokeTokenBar.Windows;
 
@@ -19,6 +20,8 @@ public partial class FloatingPetWindow : Window
     private bool _positionInitialized;
     private bool _applyingPosition;
     private bool _dragging;
+    private readonly PokemonSpritePlayer _spritePlayer;
+    private SpriteAnimationQuality _animationQuality;
     private string _tooltip = string.Empty;
     private readonly PettingDetector _petting = new();
     private readonly System.Windows.Threading.DispatcherTimer _heartTimer = new()
@@ -31,12 +34,17 @@ public partial class FloatingPetWindow : Window
     public FloatingPetWindow()
     {
         InitializeComponent();
+        _spritePlayer = new PokemonSpritePlayer(PetImage);
         StartIdleAnimation();
         _alertTimer.Tick += (_, _) => { LimitAlertPopup.IsOpen = false; _alertTimer.Stop(); };
         _heartTimer.Tick += (_, _) => HideHearts();
         _prayerTimer.Tick += (_, _) => HidePrayer();
-        IsVisibleChanged += (_, _) => { if (!IsVisible) ClearInteractions(); };
-        Closed += (_, _) => ClearInteractions();
+        IsVisibleChanged += (_, _) =>
+        {
+            StartIdleAnimation();
+            if (!IsVisible) ClearInteractions();
+        };
+        Closed += (_, _) => { ClearInteractions(); _spritePlayer.Dispose(); };
     }
 
     public void ShowLimitAlert(string text)
@@ -70,6 +78,9 @@ public partial class FloatingPetWindow : Window
 
     public void ApplySettings(AppSettings settings)
     {
+        _animationQuality = settings.AnimationQuality;
+        _spritePlayer.SetQuality(_animationQuality);
+        StartIdleAnimation();
         var visualSize = settings.FloatingPetSize;
         Width = visualSize + 16;
         Height = visualSize + 16;
@@ -124,7 +135,7 @@ public partial class FloatingPetWindow : Window
         if (!PetHeartPopup.IsOpen && !PrayerPopup.IsOpen) ToolTip = tooltip;
         if (!hasActivePokemon)
         {
-            PetImage.Source = null;
+            _spritePlayer.SetSprite(null, _animationQuality);
             PetImage.Visibility = Visibility.Collapsed;
             EggVisual.Visibility = Visibility.Visible;
             FallbackText.Visibility = Visibility.Collapsed;
@@ -138,23 +149,19 @@ public partial class FloatingPetWindow : Window
     }
 
     public void SetPokemonSprite(byte[]? spriteBytes)
+        => SetPokemonAnimation(spriteBytes is null ? null : DecodedPokemonSprite.Decode(spriteBytes));
+
+    public void SetPokemonAnimation(DecodedPokemonSprite? sprite)
     {
-        if (spriteBytes is null)
+        _spritePlayer.SetSprite(sprite, _animationQuality);
+        StartIdleAnimation();
+        if (sprite is null)
         {
-            PetImage.Source = null;
             PetImage.Visibility = Visibility.Collapsed;
             FallbackText.Visibility = EggVisual.Visibility == Visibility.Visible ? Visibility.Collapsed : Visibility.Visible;
             return;
         }
 
-        using var stream = new MemoryStream(spriteBytes, writable: false);
-        var bitmap = new BitmapImage();
-        bitmap.BeginInit();
-        bitmap.CacheOption = BitmapCacheOption.OnLoad;
-        bitmap.StreamSource = stream;
-        bitmap.EndInit();
-        bitmap.Freeze();
-        PetImage.Source = bitmap;
         PetImage.Visibility = Visibility.Visible;
         FallbackText.Visibility = Visibility.Collapsed;
     }
@@ -203,13 +210,17 @@ public partial class FloatingPetWindow : Window
         var seconds = (double)System.Diagnostics.Stopwatch.GetTimestamp() / System.Diagnostics.Stopwatch.Frequency;
         if (_petting.Feed(e.GetPosition(PetHitSurface).X, seconds, Math.Max(5, (Width - 16) * 0.1))
             && !LimitAlertPopup.IsOpen)
-        {
-            HidePrayer();
-            ToolTip = null;
-            PetHeartPopup.IsOpen = true;
-            _heartTimer.Stop();
-            _heartTimer.Start();
-        }
+            ShowHearts();
+    }
+
+    private void ShowHearts()
+    {
+        if (!IsVisible || LimitAlertPopup.IsOpen) return;
+        HidePrayer();
+        ToolTip = null;
+        PetHeartPopup.IsOpen = true;
+        _heartTimer.Stop();
+        _heartTimer.Start();
     }
 
     private void PetHitSurface_OnMouseLeave(object sender, System.Windows.Input.MouseEventArgs e) => _petting.Reset();
@@ -332,7 +343,13 @@ public partial class FloatingPetWindow : Window
 
     private void StartIdleAnimation()
     {
-        if (!SystemParameters.ClientAreaAnimation)
+        if (PetVisualRoot.RenderTransform is TranslateTransform previous)
+        {
+            previous.BeginAnimation(TranslateTransform.YProperty, null);
+            previous.Y = 0;
+        }
+        if (!IsVisible || !SystemParameters.ClientAreaAnimation || _spritePlayer.IsAnimated
+            || _animationQuality == SpriteAnimationQuality.Still)
         {
             return;
         }

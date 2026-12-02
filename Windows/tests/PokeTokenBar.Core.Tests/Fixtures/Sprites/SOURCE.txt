@@ -1,0 +1,5 @@
+GIF fixtures from https://github.com/PokeAPI/sprites/tree/8491ffde1b247e4de574d4bb8e24b7bd9fa876fa/sprites/pokemon/versions/generation-v/black-white/animated
+pikachu.gif: 25.gif
+pikachu-back-shiny.gif: back/shiny/25.gif
+Repository license: Windows/src/PokeTokenBar.Core/Data/SPRITE_LICENSE.txt
+Pokemon image contents are Copyright The Pokemon Company.
