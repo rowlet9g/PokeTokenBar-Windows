@@ -26,10 +26,6 @@ public sealed class SpriteAnimationTests : IDisposable
         Assert.Equal(0, sprite.FrameAt(TimeSpan.FromMilliseconds(sprite.DurationMilliseconds)));
         Assert.True(sprite.VisibleBounds.Width <= sprite.Width && sprite.VisibleBounds.Height <= sprite.Height);
         Assert.Contains((byte)0, sprite.Frames[0].BgraPixels.Where((_, index) => index % 4 == 3));
-        using var first = PokemonTrayIcon.Create(sprite, 0);
-        using var next = PokemonTrayIcon.Create(sprite, 1);
-        Assert.Equal(32, first.Width);
-        Assert.Equal(first.Size, next.Size);
     }
 
     [Fact]

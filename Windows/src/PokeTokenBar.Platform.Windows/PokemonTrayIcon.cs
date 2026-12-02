@@ -7,20 +7,6 @@ namespace PokeTokenBar.Platform.Windows;
 
 public static class PokemonTrayIcon
 {
-    public static Icon Create(DecodedPokemonSprite sprite, int frameIndex)
-    {
-        using var source = new Bitmap(sprite.Width, sprite.Height, PixelFormat.Format32bppArgb);
-        var data = source.LockBits(new Rectangle(0, 0, source.Width, source.Height), ImageLockMode.WriteOnly, PixelFormat.Format32bppArgb);
-        try
-        {
-            var pixels = sprite.Frames[frameIndex].BgraPixels;
-            for (var y = 0; y < source.Height; y++)
-                Marshal.Copy(pixels, y * source.Width * 4, IntPtr.Add(data.Scan0, y * data.Stride), source.Width * 4);
-        }
-        finally { source.UnlockBits(data); }
-        return CreateIcon(source, sprite.VisibleBounds);
-    }
-
     public static Icon Create(byte[] png)
     {
         try

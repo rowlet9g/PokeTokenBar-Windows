@@ -1,7 +1,5 @@
 using System.Drawing;
 using System.Windows.Forms;
-using System.Diagnostics;
-using PokeTokenBar.Core;
 
 namespace PokeTokenBar.Platform.Windows;
 
@@ -13,11 +11,6 @@ public sealed class TrayIconController : IDisposable
     private Icon? _spriteIcon;
     private byte[]? _spriteBytes;
     private bool _disposed;
-    private readonly System.Windows.Forms.Timer _animationTimer = new();
-    private readonly Stopwatch _animationClock = new();
-    private readonly Dictionary<int, Icon> _animationIcons = new();
-    private DecodedPokemonSprite? _animation;
-    private int _animationFrame = -1;
 
     public TrayIconController(Icon icon)
     {
@@ -37,7 +30,6 @@ public sealed class TrayIconController : IDisposable
 
         _notifyIcon.MouseUp += OnMouseUp;
         _notifyIcon.BalloonTipClicked += OnBalloonTipClicked;
-        _animationTimer.Tick += (_, _) => ShowAnimationFrame(_animation?.FrameAt(_animationClock.Elapsed) ?? 0);
     }
 
     public event EventHandler? ToggleRequested;
@@ -49,7 +41,6 @@ public sealed class TrayIconController : IDisposable
     public void UpdatePokemonSprite(byte[]? bytes)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        ClearAnimation();
         if (bytes is null && _spriteIcon is null) return;
         if (bytes is not null && _spriteBytes is not null && bytes.AsSpan().SequenceEqual(_spriteBytes)) return;
         var next = bytes is null ? null : PokemonTrayIcon.Create(bytes);
@@ -58,58 +49,6 @@ public sealed class TrayIconController : IDisposable
         _spriteIcon = next;
         _spriteBytes = bytes;
         previous?.Dispose();
-    }
-
-    public void UpdatePokemonAnimation(DecodedPokemonSprite? sprite, SpriteAnimationQuality quality)
-    {
-        ObjectDisposedException.ThrowIf(_disposed, this);
-        if (!ReferenceEquals(_animation, sprite))
-        {
-            ClearAnimation();
-            _notifyIcon.Icon = _defaultIcon;
-            _spriteIcon?.Dispose();
-            _spriteIcon = null;
-            _spriteBytes = null;
-            _animation = sprite;
-            _animationClock.Reset();
-        }
-        if (sprite is null) return;
-        _animationTimer.Interval = (int)SpriteAnimationTiming.FrameInterval(quality).TotalMilliseconds;
-        if (sprite.Frames.Count > 1 && quality != SpriteAnimationQuality.Still)
-        {
-            _animationClock.Start();
-            _animationTimer.Start();
-            ShowAnimationFrame(sprite.FrameAt(_animationClock.Elapsed));
-        }
-        else
-        {
-            _animationTimer.Stop();
-            _animationClock.Stop();
-            ShowAnimationFrame(0);
-        }
-    }
-
-    private void ShowAnimationFrame(int frame)
-    {
-        if (_animation is null || frame == _animationFrame) return;
-        if (!_animationIcons.TryGetValue(frame, out var icon))
-        {
-            icon = PokemonTrayIcon.Create(_animation, frame);
-            _animationIcons.Add(frame, icon);
-        }
-        _notifyIcon.Icon = icon;
-        _animationFrame = frame;
-    }
-
-    private void ClearAnimation()
-    {
-        _animationTimer.Stop();
-        _animationClock.Stop();
-        if (_animation is not null) _notifyIcon.Icon = _defaultIcon;
-        foreach (var icon in _animationIcons.Values) icon.Dispose();
-        _animationIcons.Clear();
-        _animation = null;
-        _animationFrame = -1;
     }
 
     public void UpdateTooltip(string text)
@@ -138,8 +77,6 @@ public sealed class TrayIconController : IDisposable
         }
 
         _notifyIcon.MouseUp -= OnMouseUp;
-        ClearAnimation();
-        _animationTimer.Dispose();
         _notifyIcon.BalloonTipClicked -= OnBalloonTipClicked;
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();

@@ -630,6 +630,16 @@ public partial class App : System.Windows.Application
             }
             var key = new SpriteKey(speciesId, shiny, back, EffectiveAnimationQuality != SpriteAnimationQuality.Still);
             if (_unreadableAnimations.Contains(key)) key = key with { Animated = false };
+            if (updateRepresentative && key.Animated)
+            {
+                // The tray always uses a static PNG; animation quality only affects the home and floating pet.
+                var still = await _spriteStore.GetSpriteAsync(speciesId, shiny, _refreshCancellation.Token, back: back);
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    if (generation != _spriteGeneration || _refreshCancellation.IsCancellationRequested) return;
+                    _trayIcon?.UpdatePokemonSprite(still);
+                });
+            }
             var bytes = await _spriteStore.GetSpriteAsync(
                 speciesId,
                 shiny,
@@ -684,7 +694,7 @@ public partial class App : System.Windows.Application
             if (representative)
             {
                 _floatingPet?.SetPokemonAnimation(cached.Sprite);
-                _trayIcon?.UpdatePokemonAnimation(cached.Sprite, EffectiveAnimationQuality);
+                if (!key.Animated) _trayIcon?.UpdatePokemonSprite(bytes);
                 _representativeSpriteReady = true;
             }
         });
