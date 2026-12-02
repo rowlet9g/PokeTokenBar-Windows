@@ -36,6 +36,7 @@ public partial class App : System.Windows.Application
     private int? _representativeSpriteId;
     private bool _representativeSpriteShiny;
     private bool _spritesFaceBack;
+    private readonly EggPrayerRefreshGate _prayerRefreshGate = new();
 
     private bool CompanionFacesBack => _companionStore is { } companion && _usageStore is { } usage
         && LimitInteraction.FacesBack(companion.HasActivePokemon, _settings.AlwaysFacesBack,
@@ -169,6 +170,7 @@ public partial class App : System.Windows.Application
 
         _floatingPet = new FloatingPetWindow();
         _floatingPet.OpenRequested += FloatingPet_OnOpenRequested;
+        _floatingPet.PrayRequested += FloatingPet_OnPrayRequested;
         _floatingPet.HideRequested += FloatingPet_OnHideRequested;
         _floatingPet.PositionChanged += FloatingPet_OnPositionChanged;
         _floatingPet.ApplySettings(_settings);
@@ -225,6 +227,7 @@ public partial class App : System.Windows.Application
         if (_floatingPet is not null)
         {
             _floatingPet.OpenRequested -= FloatingPet_OnOpenRequested;
+            _floatingPet.PrayRequested -= FloatingPet_OnPrayRequested;
             _floatingPet.HideRequested -= FloatingPet_OnHideRequested;
             _floatingPet.PositionChanged -= FloatingPet_OnPositionChanged;
             _floatingPet.Close();
@@ -514,6 +517,8 @@ public partial class App : System.Windows.Application
             _usageStore.Snapshots.Count > 0, _usageStore.TodayTotalTokens,
             _usageStore.Snapshots.Sum(s => s.ActiveBlock?.TokensPerMinute ?? 0),
             _rateLimitStore?.FreshSnapshots ?? [], DateTimeOffset.Now, _usageStore.LastUsageAt);
+        if (representative.SpeciesId is null && _companionStore.EggPrayerCount > 0)
+            tooltip += "\n" + EggPrayerInteraction.HoverLine(_companionStore.EggPrayerCount);
         _floatingPet.UpdateCompanionState(representative.SpeciesId is not null, tooltip);
     }
 
@@ -645,6 +650,14 @@ public partial class App : System.Windows.Application
     }
 
     private void FloatingPet_OnOpenRequested(object? sender, EventArgs e) => TogglePopover();
+
+    private async void FloatingPet_OnPrayRequested(object? sender, EventArgs e)
+    {
+        if (_companionStore?.Pray() is not { } count) return;
+        ApplyFloatingCompanionState();
+        _floatingPet?.ShowPrayer(count);
+        if (_prayerRefreshGate.TryRequestRefresh(count, DateTimeOffset.UtcNow)) await RefreshUsageAsync();
+    }
 
     private void FloatingPet_OnHideRequested(object? sender, EventArgs e)
     {

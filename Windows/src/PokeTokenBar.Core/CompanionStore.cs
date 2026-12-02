@@ -472,6 +472,7 @@ public sealed partial class CompanionStore
             _state.Dex.Add(CreateReleasedDexEntry(_state.ActivePokemon));
             _state.ActivePokemon = null;
             _state.EggUsage = 0;
+            _state.EggPrayerCount = 0;
             _state.PendingHatchId = null;
             _state.EggGuarantee = CompanionItemRules.FreshEggGuarantee(tier);
             TrySaveState();
@@ -922,6 +923,7 @@ public sealed partial class CompanionStore
                     _state.ActivePokemon.DittoDisguise = line.BaseId;
                 _validatedEvolutionSubject = _state.ActivePokemon;
                 _state.EggUsage = 0;
+                _state.EggPrayerCount = 0;
                 _state.EggGuarantee = null;
                 _state.PendingHatchId = null;
                 ProcessActiveProgress();
@@ -1168,6 +1170,7 @@ public sealed partial class CompanionStore
         });
         _state.ActivePokemon = null;
         _state.EggUsage = 0;
+        _state.EggPrayerCount = 0;
         _state.PendingHatchId = null;
     }
 
@@ -1375,6 +1378,7 @@ public sealed partial class CompanionStore
         state.UsedSinceInstall = ClampToken(state.UsedSinceInstall);
         state.SpentTokens = ClampToken(state.SpentTokens);
         state.EggUsage = ClampToken(state.EggUsage);
+        state.EggPrayerCount = state.ActivePokemon is null ? Math.Max(0, state.EggPrayerCount) : 0;
         state.GrowthDifficultyBasis = PokemonBalance.ClampDifficulty(state.GrowthDifficultyBasis);
         if (state.PendingHatchId is { } pending && !PokemonAssets.HasSprite(pending))
         {

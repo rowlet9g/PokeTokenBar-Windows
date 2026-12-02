@@ -36,6 +36,20 @@
                     <Path Fill="#FFE84B70" Data="M 9,7 H 17 V 10 H 21 V 7 H 29 V 10 H 32 V 15 H 28 V 18 H 24 V 21 H 16 V 18 H 12 V 15 H 8 V 10 H 9 Z" />
                 </Canvas>
             </Popup>
+            <Popup x:Name="PrayerPopup" Placement="Top" PlacementTarget="{Binding ElementName=PetHitSurface}"
+                   AllowsTransparency="True" StaysOpen="True" IsHitTestVisible="False" Opened="PrayerPopup_OnOpened">
+                <Grid x:Name="PrayerArt" Width="120" Height="70" IsHitTestVisible="False">
+                    <StackPanel x:Name="PrayerParticle" VerticalAlignment="Bottom" HorizontalAlignment="Center">
+                        <StackPanel.RenderTransform><TranslateTransform x:Name="PrayerRise" /></StackPanel.RenderTransform>
+                        <Path Width="18" Height="18" Stretch="Fill" HorizontalAlignment="Center" Margin="0,0,0,4"
+                              Fill="#FFFFC83D" Stroke="#FF8A5A00" StrokeThickness="1"
+                              Data="M 8,0 L 10,6 L 16,8 L 10,10 L 8,16 L 6,10 L 0,8 L 6,6 Z" />
+                        <Border Background="#FFF8F9FB" BorderBrush="#FFD6B46C" BorderThickness="1" CornerRadius="6" Padding="8,3">
+                            <TextBlock x:Name="PrayerCountText" Foreground="#FF584418" FontSize="12" FontWeight="SemiBold" />
+                        </Border>
+                    </StackPanel>
+                </Grid>
+            </Popup>
             <Popup x:Name="LimitAlertPopup" Placement="Top" PlacementTarget="{Binding ElementName=PetHitSurface}"
                    AllowsTransparency="True" StaysOpen="True">
                 <Border Background="#FFF8F9FB" BorderBrush="#FFE59B36" BorderThickness="1"
