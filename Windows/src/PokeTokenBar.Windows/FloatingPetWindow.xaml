@@ -18,12 +18,24 @@
             CornerRadius="12"
             Cursor="Hand"
             MouseLeftButtonDown="PetHitSurface_OnMouseLeftButtonDown"
+            MouseMove="PetHitSurface_OnMouseMove"
+            MouseLeave="PetHitSurface_OnMouseLeave"
             MouseRightButtonDown="PetHitSurface_OnMouseRightButtonDown">
         <Grid x:Name="PetVisualRoot"
               RenderOptions.BitmapScalingMode="NearestNeighbor">
             <Image x:Name="PetImage"
                    Stretch="Uniform"
                    SnapsToDevicePixels="True" />
+            <Popup x:Name="PetHeartPopup" Placement="Top" PlacementTarget="{Binding ElementName=PetHitSurface}"
+                   AllowsTransparency="True" StaysOpen="True" IsHitTestVisible="False"
+                   Opened="PetHeartPopup_OnOpened">
+                <Canvas x:Name="PetHeartArt" Width="40" Height="34" IsHitTestVisible="False"
+                        AutomationProperties.Name="쓰다듬어서 좋아해요">
+                    <Path Fill="#FF343A46" Data="M 4,0 H 36 V 2 H 40 V 24 H 36 V 26 H 24 V 30 H 20 V 34 H 16 V 26 H 4 V 24 H 0 V 2 H 4 Z" />
+                    <Path Fill="White" Data="M 4,3 H 36 V 23 H 22 V 27 H 19 V 23 H 4 Z" />
+                    <Path Fill="#FFE84B70" Data="M 9,7 H 17 V 10 H 21 V 7 H 29 V 10 H 32 V 15 H 28 V 18 H 24 V 21 H 16 V 18 H 12 V 15 H 8 V 10 H 9 Z" />
+                </Canvas>
+            </Popup>
             <Popup x:Name="LimitAlertPopup" Placement="Top" PlacementTarget="{Binding ElementName=PetHitSurface}"
                    AllowsTransparency="True" StaysOpen="True">
                 <Border Background="#FFF8F9FB" BorderBrush="#FFE59B36" BorderThickness="1"

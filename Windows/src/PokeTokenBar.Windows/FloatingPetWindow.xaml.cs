@@ -18,6 +18,11 @@ public partial class FloatingPetWindow : Window
     private const int WsExToolWindow = 0x00000080;
     private bool _positionInitialized;
     private bool _applyingPosition;
+    private bool _dragging;
+    private string _tooltip = string.Empty;
+    private readonly PettingDetector _petting = new();
+    private readonly System.Windows.Threading.DispatcherTimer _heartTimer = new()
+        { Interval = TimeSpan.FromMilliseconds(1800) };
     private readonly System.Windows.Threading.DispatcherTimer _alertTimer = new()
         { Interval = TimeSpan.FromSeconds(6) };
 
@@ -26,12 +31,15 @@ public partial class FloatingPetWindow : Window
         InitializeComponent();
         StartIdleAnimation();
         _alertTimer.Tick += (_, _) => { LimitAlertPopup.IsOpen = false; _alertTimer.Stop(); };
-        Closed += (_, _) => _alertTimer.Stop();
+        _heartTimer.Tick += (_, _) => HideHearts();
+        IsVisibleChanged += (_, _) => { if (!IsVisible) ClearInteractions(); };
+        Closed += (_, _) => ClearInteractions();
     }
 
     public void ShowLimitAlert(string text)
     {
         if (!IsVisible) return;
+        HideHearts();
         LimitAlertText.Text = text;
         LimitAlertPopup.IsOpen = true;
         _alertTimer.Stop();
@@ -107,7 +115,8 @@ public partial class FloatingPetWindow : Window
 
     public void UpdateCompanionState(bool hasActivePokemon, string tooltip)
     {
-        ToolTip = tooltip;
+        _tooltip = tooltip;
+        if (!PetHeartPopup.IsOpen) ToolTip = tooltip;
         if (!hasActivePokemon)
         {
             PetImage.Source = null;
@@ -153,6 +162,9 @@ public partial class FloatingPetWindow : Window
 
         var startLeft = Left;
         var startTop = Top;
+        _petting.Reset();
+        HideHearts();
+        _dragging = true;
         try
         {
             DragMove();
@@ -161,6 +173,7 @@ public partial class FloatingPetWindow : Window
         {
             return;
         }
+        finally { _dragging = false; }
 
         KeepInsideVisibleWorkArea();
         if (FloatingPetInteraction.IsClick(startLeft, startTop, Left, Top))
@@ -171,6 +184,51 @@ public partial class FloatingPetWindow : Window
         {
             PositionChanged?.Invoke(Left, Top);
         }
+    }
+
+    private void PetHitSurface_OnMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (_dragging || e.LeftButton == MouseButtonState.Pressed || e.RightButton == MouseButtonState.Pressed)
+        {
+            _petting.Reset();
+            return;
+        }
+        var seconds = (double)System.Diagnostics.Stopwatch.GetTimestamp() / System.Diagnostics.Stopwatch.Frequency;
+        if (_petting.Feed(e.GetPosition(PetHitSurface).X, seconds, Math.Max(5, (Width - 16) * 0.1))
+            && !LimitAlertPopup.IsOpen)
+        {
+            ToolTip = null;
+            PetHeartPopup.IsOpen = true;
+            _heartTimer.Stop();
+            _heartTimer.Start();
+        }
+    }
+
+    private void PetHitSurface_OnMouseLeave(object sender, System.Windows.Input.MouseEventArgs e) => _petting.Reset();
+
+    private void PetHeartPopup_OnOpened(object? sender, EventArgs e)
+    {
+        // The decorative bubble must never steal activation or clicks from another app.
+        if (PresentationSource.FromVisual(PetHeartArt) is HwndSource source)
+        {
+            var style = GetWindowLongPtr(source.Handle, GwlExStyle).ToInt64();
+            SetWindowLongPtr(source.Handle, GwlExStyle, new IntPtr(style | WsExNoActivate | WsExToolWindow | 0x20));
+        }
+    }
+
+    private void HideHearts()
+    {
+        _heartTimer.Stop();
+        PetHeartPopup.IsOpen = false;
+        ToolTip = _tooltip;
+    }
+
+    private void ClearInteractions()
+    {
+        _petting.Reset();
+        HideHearts();
+        _alertTimer.Stop();
+        LimitAlertPopup.IsOpen = false;
     }
 
     private void PetHitSurface_OnMouseRightButtonDown(object sender, MouseButtonEventArgs e)
