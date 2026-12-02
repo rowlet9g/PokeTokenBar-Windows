@@ -67,6 +67,8 @@ public sealed class UsageStore : IDisposable
         Snapshots.Aggregate(0L, (total, snapshot) =>
             UsageMath.SaturatingAdd(total, snapshot.TodayTotalTokens));
 
+    public DateTimeOffset? LastUsageAt => Snapshots.Select(snapshot => snapshot.LastUsageAt).Max();
+
     public long WeekTotalTokens =>
         Snapshots.Aggregate(0L, (total, snapshot) =>
             UsageMath.SaturatingAdd(total, snapshot.WeekTotal?.TotalTokens ?? 0));

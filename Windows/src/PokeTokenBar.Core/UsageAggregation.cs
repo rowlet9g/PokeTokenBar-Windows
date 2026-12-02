@@ -4,6 +4,12 @@ namespace PokeTokenBar.Core;
 
 public static class UsageAggregation
 {
+    // Refresh time and file modification time are not activity. Ignore empty and
+    // future records, including remote machines whose clocks are ahead.
+    public static DateTimeOffset? LastUsage(IEnumerable<UsageEntry> entries, DateTimeOffset now) =>
+        entries.Where(entry => entry.Total > 0 && entry.Timestamp <= now)
+            .Select(entry => (DateTimeOffset?)entry.Timestamp).Max();
+
     public static readonly TimeSpan BlockWindow = TimeSpan.FromHours(5);
 
     public static DailyUsage? Daily(IEnumerable<UsageEntry> entries, DateOnly localDay)

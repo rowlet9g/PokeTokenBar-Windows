@@ -41,7 +41,8 @@ public sealed record ProviderSnapshot(
     PeriodUsage? WeekTotal,
     PeriodUsage? MonthTotal,
     DateTimeOffset FetchedAt,
-    bool ReportsCost = true)
+    bool ReportsCost = true,
+    DateTimeOffset? LastUsageAt = null)
 {
     public long TodayTotalTokens => Today?.TotalTokens ?? 0;
 }

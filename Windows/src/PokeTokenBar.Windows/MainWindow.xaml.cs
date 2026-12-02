@@ -83,6 +83,7 @@ public partial class MainWindow : Window
             AlwaysOnTopCheckBox.IsChecked = settings.AlwaysOnTop;
             LaunchAtLoginCheckBox.IsChecked = settings.LaunchAtLogin;
             FloatingPetCheckBox.IsChecked = settings.FloatingPetEnabled;
+            AlwaysFacesBackCheckBox.IsChecked = settings.AlwaysFacesBack;
             ApplyRemoteCodexHosts(settings.RemoteCodexSshHosts);
             Topmost = settings.AlwaysOnTop;
 
@@ -1120,7 +1121,7 @@ public partial class MainWindow : Window
         CompanionMoodText.Text = LimitInteraction.Mood(_companionStore.HasActivePokemon,
             _usageStore.Snapshots.Count > 0, _usageStore.TodayTotalTokens,
             _usageStore.Snapshots.Sum(s => s.ActiveBlock?.TokensPerMinute ?? 0),
-            _rateLimitStore.FreshSnapshots, DateTimeOffset.Now);
+            _rateLimitStore.FreshSnapshots, DateTimeOffset.Now, _usageStore.LastUsageAt);
     }
 
     public void ShowNearNotificationArea(bool hideOnDeactivate = true)
@@ -1385,6 +1386,7 @@ public partial class MainWindow : Window
             AlwaysOnTop = AlwaysOnTopCheckBox.IsChecked == true,
             LaunchAtLogin = LaunchAtLoginCheckBox.IsChecked == true,
             FloatingPetEnabled = FloatingPetCheckBox.IsChecked == true,
+            AlwaysFacesBack = AlwaysFacesBackCheckBox.IsChecked == true,
             FloatingPetSize = petSize,
         });
     }

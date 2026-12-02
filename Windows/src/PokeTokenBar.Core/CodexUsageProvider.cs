@@ -76,6 +76,7 @@ public sealed class CodexUsageProvider : IUsageProvider
             week,
             month,
             now,
-            reportsCost);
+            reportsCost,
+            UsageAggregation.LastUsage(materialized, now));
     }
 }

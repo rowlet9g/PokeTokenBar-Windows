@@ -64,6 +64,7 @@ public sealed class GeminiUsageProvider : IUsageProvider
             week,
             month,
             now,
-            ReportsCost);
+            ReportsCost,
+            UsageAggregation.LastUsage(entries, now));
     }
 }

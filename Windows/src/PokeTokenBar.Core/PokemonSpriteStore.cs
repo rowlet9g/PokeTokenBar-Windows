@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+using System.Net;
+
 namespace PokeTokenBar.Core;
 
 public sealed class PokemonSpriteStore
@@ -6,6 +9,9 @@ public sealed class PokemonSpriteStore
     private readonly HttpClient _httpClient;
     private readonly string _cacheDirectory;
     private readonly BundledPokemonCatalog? _catalog;
+    public const string SourceRevision = "8491ffde1b247e4de574d4bb8e24b7bd9fa876fa";
+    private readonly ConcurrentDictionary<string, DateTimeOffset> _retryAfter = new();
+    private readonly SemaphoreSlim _downloadGate = new(1, 1);
 
     public PokemonSpriteStore(HttpClient httpClient, string cacheDirectory, BundledPokemonCatalog? catalog = null)
     {
@@ -18,11 +24,23 @@ public sealed class PokemonSpriteStore
     public async Task<byte[]?> GetSpriteAsync(
         int speciesId,
         bool shiny,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool back = false)
     {
         if (!PokemonAssets.HasSprite(speciesId))
         {
             return null;
+        }
+
+        if (back)
+        {
+            var backVariant = shiny ? "shiny/" : string.Empty;
+            var file = $"{SourceRevision}-back-{(shiny ? "shiny-" : "")}{speciesId}.png";
+            var remote = await ReadOptionalSpriteAsync(file, $"back/{backVariant}{speciesId}.png", cancellationToken)
+                .ConfigureAwait(false);
+            if (remote is not null) return remote;
+            // Some species have no back art. Keep the real front sprite visible,
+            // including when offline; never replace a missing back with a mirror.
         }
 
         // Release-pinned assets take precedence over legacy caches and need no network.
@@ -78,6 +96,64 @@ public sealed class PokemonSpriteStore
         }
 
         return bytes;
+    }
+
+    private async Task<byte[]?> ReadOptionalSpriteAsync(string fileName, string assetPath,
+        CancellationToken cancellationToken)
+    {
+        await _downloadGate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            var path = Path.Combine(_cacheDirectory, fileName);
+            var cached = await ReadValidPngAsync(path, cancellationToken).ConfigureAwait(false);
+            if (cached is not null) return cached;
+            if (_retryAfter.TryGetValue(fileName, out var retry) && retry > DateTimeOffset.UtcNow) return null;
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(5));
+                using var response = await _httpClient.GetAsync(
+                    $"https://raw.githubusercontent.com/PokeAPI/sprites/{SourceRevision}/sprites/pokemon/{assetPath}",
+                    HttpCompletionOption.ResponseHeadersRead, timeout.Token).ConfigureAwait(false);
+                if (response.StatusCode == HttpStatusCode.NotFound)
+                {
+                    _retryAfter[fileName] = DateTimeOffset.MaxValue;
+                    return null;
+                }
+                response.EnsureSuccessStatusCode();
+                const int limit = 1_048_576;
+                if (response.Content.Headers.ContentLength is > limit) throw new InvalidDataException("Sprite is too large.");
+                await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token).ConfigureAwait(false);
+                using var buffer = new MemoryStream();
+                var chunk = new byte[8192];
+                int read;
+                while ((read = await stream.ReadAsync(chunk, timeout.Token).ConfigureAwait(false)) > 0)
+                {
+                    if (buffer.Length + read > limit) throw new InvalidDataException("Sprite is too large.");
+                    buffer.Write(chunk, 0, read);
+                }
+                var bytes = buffer.ToArray();
+                if (!HasPngSignature(bytes)) throw new InvalidDataException("Invalid sprite image.");
+                var temporary = $"{path}.tmp-{Guid.NewGuid():N}";
+                try
+                {
+                    await File.WriteAllBytesAsync(temporary, bytes, cancellationToken).ConfigureAwait(false);
+                    File.Move(temporary, path, overwrite: true);
+                }
+                finally
+                {
+                    try { File.Delete(temporary); }
+                    catch (IOException) { }
+                    catch (UnauthorizedAccessException) { }
+                }
+                return bytes;
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested) { }
+            catch (Exception error) when (error is HttpRequestException or IOException or UnauthorizedAccessException) { }
+            _retryAfter[fileName] = DateTimeOffset.UtcNow.AddMinutes(5);
+            return null;
+        }
+        finally { _downloadGate.Release(); }
     }
 
     private static async Task<byte[]?> ReadValidPngAsync(

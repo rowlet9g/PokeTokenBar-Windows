@@ -15,6 +15,7 @@ public sealed class AppSettingsStoreTests
         Assert.True(store.Current.AlwaysOnTop);
         Assert.False(store.Current.LaunchAtLogin);
         Assert.False(store.Current.FloatingPetEnabled);
+        Assert.False(store.Current.AlwaysFacesBack);
         Assert.Equal(96, store.Current.FloatingPetSize);
         Assert.Empty(store.Current.RemoteCodexSshHosts);
     }
@@ -32,6 +33,7 @@ public sealed class AppSettingsStoreTests
             AlwaysOnTop = false,
             LaunchAtLogin = true,
             FloatingPetEnabled = true,
+            AlwaysFacesBack = true,
             FloatingPetSize = 128,
             FloatingPetLeft = 321.5,
             FloatingPetTop = 123.5,
@@ -45,6 +47,7 @@ public sealed class AppSettingsStoreTests
         Assert.False(restored.AlwaysOnTop);
         Assert.True(restored.LaunchAtLogin);
         Assert.True(restored.FloatingPetEnabled);
+        Assert.True(restored.AlwaysFacesBack);
         Assert.Equal(128, restored.FloatingPetSize);
         Assert.Equal(321.5, restored.FloatingPetLeft);
         Assert.Equal(123.5, restored.FloatingPetTop);

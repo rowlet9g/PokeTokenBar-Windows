@@ -35,6 +35,12 @@ public partial class App : System.Windows.Application
     private bool _homeSpriteShiny;
     private int? _representativeSpriteId;
     private bool _representativeSpriteShiny;
+    private bool _spritesFaceBack;
+
+    private bool CompanionFacesBack => _companionStore is { } companion && _usageStore is { } usage
+        && LimitInteraction.FacesBack(companion.HasActivePokemon, _settings.AlwaysFacesBack,
+            LimitInteraction.IsSulking(companion.HasActivePokemon, usage.Snapshots.Count > 0,
+                usage.LastUsageAt, _rateLimitStore?.FreshSnapshots ?? [], DateTimeOffset.Now));
     private bool _explicitExitRequested;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -336,6 +342,7 @@ public partial class App : System.Windows.Application
 
         _popover?.ApplySettings(_settings);
         _floatingPet?.ApplySettings(_settings);
+        ApplyCompanionState();
     }
 
     private void TryRepairStartupRegistration()
@@ -506,7 +513,7 @@ public partial class App : System.Windows.Application
         tooltip += "\n" + LimitInteraction.Mood(_companionStore.HasActivePokemon,
             _usageStore.Snapshots.Count > 0, _usageStore.TodayTotalTokens,
             _usageStore.Snapshots.Sum(s => s.ActiveBlock?.TokensPerMinute ?? 0),
-            _rateLimitStore?.FreshSnapshots ?? [], DateTimeOffset.Now);
+            _rateLimitStore?.FreshSnapshots ?? [], DateTimeOffset.Now, _usageStore.LastUsageAt);
         _floatingPet.UpdateCompanionState(representative.SpeciesId is not null, tooltip);
     }
 
@@ -567,17 +574,20 @@ public partial class App : System.Windows.Application
         }
 
         var generation = Interlocked.Increment(ref _spriteGeneration);
+        var back = CompanionFacesBack;
+        var facingChanged = back != _spritesFaceBack;
+        _spritesFaceBack = back;
         var homeId = _companionStore.CurrentSpeciesId;
         var homeShiny = _companionStore.IsCurrentPokemonShiny;
         var representative = _companionStore.Representative;
-        if (homeId != _homeSpriteId || homeShiny != _homeSpriteShiny || homeId is null)
+        if (homeId != _homeSpriteId || homeShiny != _homeSpriteShiny || homeId is null || facingChanged)
         {
             _popover.SetPokemonSprite(null);
             _homeSpriteId = homeId;
             _homeSpriteShiny = homeShiny;
         }
         if (representative.SpeciesId != _representativeSpriteId || representative.IsShiny != _representativeSpriteShiny
-            || representative.SpeciesId is null)
+            || representative.SpeciesId is null || facingChanged)
         {
             _floatingPet?.SetPokemonSprite(null);
             _trayIcon?.UpdatePokemonSprite(null);
@@ -585,12 +595,12 @@ public partial class App : System.Windows.Application
             _representativeSpriteShiny = representative.IsShiny;
         }
         var shared = homeId == representative.SpeciesId && homeShiny == representative.IsShiny;
-        if (homeId is { } speciesId) _ = LoadPokemonSpriteAsync(speciesId, homeShiny, generation, true, shared);
+        if (homeId is { } speciesId) _ = LoadPokemonSpriteAsync(speciesId, homeShiny, back, generation, true, shared);
         if (!shared && representative.SpeciesId is { } representativeId)
-            _ = LoadPokemonSpriteAsync(representativeId, representative.IsShiny, generation, false, true);
+            _ = LoadPokemonSpriteAsync(representativeId, representative.IsShiny, back, generation, false, true);
     }
 
-    private async Task LoadPokemonSpriteAsync(int speciesId, bool shiny, int generation, bool updateHome, bool updateRepresentative)
+    private async Task LoadPokemonSpriteAsync(int speciesId, bool shiny, bool back, int generation, bool updateHome, bool updateRepresentative)
     {
         if (_spriteStore is null)
         {
@@ -602,7 +612,7 @@ public partial class App : System.Windows.Application
             var bytes = await _spriteStore.GetSpriteAsync(
                 speciesId,
                 shiny,
-                _refreshCancellation.Token);
+                _refreshCancellation.Token, back: back);
             if (generation != Volatile.Read(ref _spriteGeneration)
                 || _refreshCancellation.IsCancellationRequested)
             {

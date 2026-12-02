@@ -907,6 +907,17 @@
 
                             <Border Height="1" Margin="0,0,0,14" Background="#FFD9DADD" />
 
+                            <DockPanel Margin="0,0,0,14">
+                                <CheckBox x:Name="AlwaysFacesBackCheckBox" DockPanel.Dock="Right"
+                                          Style="{StaticResource ModernToggleCheckBox}"
+                                          VerticalAlignment="Center" Click="SettingsControls_OnChanged" />
+                                <StackPanel>
+                                    <TextBlock Text="항상 뒷모습 표시" Foreground="#FF202124" FontSize="12" FontWeight="SemiBold" />
+                                    <TextBlock Text="끄면 3시간 쉬었을 때만 삐져서 뒤돌아요" Foreground="#FF81858C" FontSize="9" Margin="0,2,18,0" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border Height="1" Margin="0,0,0,14" Background="#FFD9DADD" />
+
                             <StackPanel Margin="0,0,0,14">
                                 <DockPanel>
                                     <Button DockPanel.Dock="Right"

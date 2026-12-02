@@ -65,6 +65,7 @@ public sealed class CopilotUsageProvider : IUsageProvider
             week,
             month,
             now,
-            ReportsCost);
+            ReportsCost,
+            UsageAggregation.LastUsage(entries, now));
     }
 }

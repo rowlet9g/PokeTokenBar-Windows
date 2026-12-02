@@ -19,6 +19,8 @@ public sealed record AppSettings
 
     public bool FloatingPetEnabled { get; init; }
 
+    public bool AlwaysFacesBack { get; init; }
+
     public int FloatingPetSize { get; init; } = 96;
 
     public double GrowthDifficulty { get; init; } = PokemonBalance.DefaultDifficulty;

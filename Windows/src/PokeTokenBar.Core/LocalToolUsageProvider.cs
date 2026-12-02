@@ -24,6 +24,6 @@ public sealed class LocalToolUsageProvider(
             var month = UsageAggregation.Period(entries, UsageAggregation.MonthKey(day), monthStart, day);
             if (today is null && week.TotalTokens == 0 && month.TotalTokens == 0) return null;
             return new ProviderSnapshot(Id, DisplayName, today, UsageAggregation.ActiveBlock(entries, now),
-                week, month, now, ReportsCost);
+                week, month, now, ReportsCost, UsageAggregation.LastUsage(entries, now));
         }, cancellationToken);
 }
