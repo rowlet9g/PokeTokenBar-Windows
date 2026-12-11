@@ -74,6 +74,23 @@ Gen 6+ sprites include community-maintained Gen 5-style art, not every alternate
 regional/mega form. The species family determines rarity through its base species;
 legendary/mythical flags override capture-rate tiers. Existing balance is unchanged.
 
+Version 1.0.7 uses pinned PokéAPI evolution/form/variety data to distinguish
+species ancestry from the default variety shown by the bundled sprites. Normal
+Zigzagoon ends at Linoone; alternate-parent-only descendants (Obstagoon,
+Perrserker, Cursola, Sirfetch'd, Mr. Rime, Runerigus, Basculegion, Sneasler,
+Overqwil and Clodsire) are separate hatch roots, keeping all 1,025 species
+obtainable without claiming regional-form support. Their own capture-rate tier
+determines rarity. Cosmetic forms of the same variety remain compatible.
+
+Existing incorrect plans are repaired after writing
+`companion-state.before-form-evolution-fix.json`. Reached forms, earned growth,
+wallet/inventory and dex entries remain intact. `growthScheduleForms` preserves
+an affected companion's original phase costs: removed future costs are merged
+into its final remaining phase, preserving the total growth budget. New hatches
+use the corrected route's normal costs. Already reached alternate-only evolutions
+are grandfathered and can still graduate. Verify the derived restrictions with
+`python Windows/tools/build-evolution-rules.py --check`.
+
 `evolutionCatalogMaximumSpeciesId` defaults to 649 on older active saves and is
 1025 for new hatches. Pruning older subjects to their original catalog prevents
 new descendants from changing their saved plan length, thresholds, or progress.

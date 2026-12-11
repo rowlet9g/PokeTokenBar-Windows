@@ -1,4 +1,6 @@
 Pokémon species metadata: https://graphql.pokeapi.co/v1beta2
+Evolution form rules: https://github.com/PokeAPI/pokeapi/tree/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv
+Default varieties only; alternate-parent-only descendants are separate hatch roots.
 Sprite source: https://github.com/PokeAPI/sprites/tree/8491ffde1b247e4de574d4bb8e24b7bd9fa876fa/sprites/pokemon
 Bundled scope: National Pokédex #1-1025, normal and shiny front sprites.
 Optional downloads from the same pinned revision: back PNGs and black-white/animated GIFs.

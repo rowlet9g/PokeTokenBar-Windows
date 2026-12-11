@@ -52,7 +52,7 @@ public sealed class BundledPokemonCatalog : IPokemonProvider
                 if (!_spriteHashes.TryGetValue(SpriteName(species.Id, shiny), out var hash) || hash.Length != 64)
                     throw new InvalidDataException("Incomplete bundled sprite manifest.");
         }
-        _baseIndex = Array.AsReadOnly(Species.Where(s => s.EvolvesFromSpeciesId is null && s.Id != PokemonAssets.DittoSpeciesId)
+        _baseIndex = Array.AsReadOnly(Species.Where(s => !HasDefaultParent(s) && s.Id != PokemonAssets.DittoSpeciesId)
             .Select(s => new BasePokemonSpecies(s.Id, s.CaptureRate, s.IsLegendary, s.IsMythical)).ToArray());
     }
 
@@ -65,7 +65,7 @@ public sealed class BundledPokemonCatalog : IPokemonProvider
     public Task<BasePokemonSpecies?> GetBaseSpeciesAsync(int speciesId, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(_species.TryGetValue(speciesId, out var s) && s.EvolvesFromSpeciesId is null
+        return Task.FromResult(_species.TryGetValue(speciesId, out var s) && !HasDefaultParent(s)
             && speciesId != PokemonAssets.DittoSpeciesId
             ? new BasePokemonSpecies(s.Id, s.CaptureRate, s.IsLegendary, s.IsMythical) : null);
     }
@@ -73,7 +73,7 @@ public sealed class BundledPokemonCatalog : IPokemonProvider
     public Task<PokemonEvolutionLine> GetEvolutionLineAsync(int baseSpeciesId, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!_species.TryGetValue(baseSpeciesId, out var species) || species.EvolvesFromSpeciesId is not null)
+        if (!_species.TryGetValue(baseSpeciesId, out var species) || HasDefaultParent(species))
             throw new ArgumentOutOfRangeException(nameof(baseSpeciesId));
         var tree = BuildTree(baseSpeciesId);
         return Task.FromResult(new PokemonEvolutionLine(baseSpeciesId, tree,
@@ -81,8 +81,24 @@ public sealed class BundledPokemonCatalog : IPokemonProvider
             tree.SpeciesIds().ToDictionary(id => id, id => _species[id].KoreanName)));
     }
 
-    private PokemonEvolutionNode BuildTree(int id) => new(id,
-        _children.TryGetValue(id, out var children) ? children.Select(s => BuildTree(s.Id)).ToArray() : []);
+    private static bool HasDefaultParent(CatalogSpecies species) => species.EvolvesFromSpeciesId is { } parent
+        && !DefaultFormEvolutionRules.IsRestricted(parent, species.Id);
+
+    private PokemonEvolutionNode BuildTree(int id, IReadOnlySet<(int Parent, int Child)>? reached = null) => new(id,
+        _children.TryGetValue(id, out var children) ? children
+            .Where(s => HasDefaultParent(s) || reached?.Contains((id, s.Id)) == true)
+            .Select(s => BuildTree(s.Id, reached)).ToArray() : []);
+
+    // Grandfather forms already earned under the old species-only catalog. Never
+    // enable an alternate-form branch merely because it was planned for the future.
+    public PokemonEvolutionNode? GetTreePreservingReachedForms(int baseSpeciesId, IReadOnlyList<int> path)
+    {
+        if (path.Count == 0 || path[0] != baseSpeciesId || !_species.ContainsKey(baseSpeciesId)) return null;
+        var reached = path.Zip(path.Skip(1), (parent, child) => (Parent: parent, Child: child)).ToHashSet();
+        if (reached.Any(edge => !_species.TryGetValue(edge.Child, out var child)
+                || child.EvolvesFromSpeciesId != edge.Parent)) return null;
+        return BuildTree(baseSpeciesId, reached);
+    }
 
     public byte[]? ReadSprite(int speciesId, bool shiny)
     {

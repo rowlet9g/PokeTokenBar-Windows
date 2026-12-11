@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "maximumSpeciesId": 1025,
+  "source": "https://github.com/PokeAPI/pokeapi/tree/5787c890a4d0650e4c624bf1d17e5e7286b4500c/data/v2/csv",
+  "sourceRevision": "5787c890a4d0650e4c624bf1d17e5e7286b4500c",
+  "excludedEdges": [
+    {
+      "parentSpeciesId": 264,
+      "childSpeciesId": 862,
+      "requiredVarieties": [
+        "linoone-galar"
+      ]
+    },
+    {
+      "parentSpeciesId": 52,
+      "childSpeciesId": 863,
+      "requiredVarieties": [
+        "meowth-galar"
+      ]
+    },
+    {
+      "parentSpeciesId": 222,
+      "childSpeciesId": 864,
+      "requiredVarieties": [
+        "corsola-galar"
+      ]
+    },
+    {
+      "parentSpeciesId": 83,
+      "childSpeciesId": 865,
+      "requiredVarieties": [
+        "farfetchd-galar"
+      ]
+    },
+    {
+      "parentSpeciesId": 122,
+      "childSpeciesId": 866,
+      "requiredVarieties": [
+        "mr-mime-galar"
+      ]
+    },
+    {
+      "parentSpeciesId": 562,
+      "childSpeciesId": 867,
+      "requiredVarieties": [
+        "yamask-galar"
+      ]
+    },
+    {
+      "parentSpeciesId": 550,
+      "childSpeciesId": 902,
+      "requiredVarieties": [
+        "basculin-white-striped"
+      ]
+    },
+    {
+      "parentSpeciesId": 215,
+      "childSpeciesId": 903,
+      "requiredVarieties": [
+        "sneasel-hisui"
+      ]
+    },
+    {
+      "parentSpeciesId": 211,
+      "childSpeciesId": 904,
+      "requiredVarieties": [
+        "qwilfish-hisui"
+      ]
+    },
+    {
+      "parentSpeciesId": 194,
+      "childSpeciesId": 980,
+      "requiredVarieties": [
+        "wooper-paldea"
+      ]
+    }
+  ]
+}

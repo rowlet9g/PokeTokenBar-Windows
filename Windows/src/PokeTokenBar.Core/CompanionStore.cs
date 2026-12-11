@@ -1204,12 +1204,16 @@ public sealed partial class CompanionStore
 
     private long PhaseThreshold(PokemonMonState active) => PokemonBalance.Scaled(BasePhaseThreshold(active), _growthDifficulty);
 
-    private static long BasePhaseThreshold(PokemonMonState active) =>
-        PokemonBalance.PhaseThreshold(
-            active.Rarity,
-            active.TotalForms,
-            active.StageIndex,
-            active.HasGrowthBoost ? PokemonBalance.RepeatGrowthMultiplier : 1);
+    private static long BasePhaseThreshold(PokemonMonState active)
+    {
+        var forms = Math.Max(active.TotalForms, active.GrowthScheduleForms);
+        var end = active.StageIndex == active.TotalForms - 1 ? forms : active.StageIndex + 1;
+        long threshold = 0;
+        for (var stage = active.StageIndex; stage < end; stage++)
+            threshold = SaturatingTokenAdd(threshold, PokemonBalance.PhaseThreshold(active.Rarity, forms, stage,
+                active.HasGrowthBoost ? PokemonBalance.RepeatGrowthMultiplier : 1));
+        return threshold;
+    }
 
     private CompanionState LoadState()
     {
@@ -1534,6 +1538,7 @@ public sealed partial class CompanionStore
         active.PlannedPathIds = plan;
         active.StageIndex = path.Count - 1;
         active.TotalForms = Math.Max(1, plan.Count);
+        active.GrowthScheduleForms = Math.Clamp(active.GrowthScheduleForms, 0, PokemonAssets.MaximumSpeciesId);
         active.UsedAtStage = ClampToken(active.UsedAtStage);
         active.Names = active.Names
             .Where(pair => PokemonAssets.HasSprite(pair.Key) && !string.IsNullOrWhiteSpace(pair.Value))

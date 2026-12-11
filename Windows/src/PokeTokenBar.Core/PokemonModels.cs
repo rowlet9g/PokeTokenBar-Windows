@@ -147,6 +147,10 @@ public sealed class PokemonMonState
 
     public int TotalForms { get; set; } = 1;
 
+    // A repaired route may have fewer visible forms. Keep the original stage
+    // costs and fold removed future phases into the final remaining phase.
+    public int GrowthScheduleForms { get; set; }
+
     public bool IsShiny { get; set; }
 
     public PokemonNature Nature { get; set; }

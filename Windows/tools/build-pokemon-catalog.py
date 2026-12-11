@@ -8,6 +8,8 @@ import hashlib
 import io
 import json
 import pathlib
+import subprocess
+import sys
 import time
 import urllib.request
 import zipfile
@@ -105,3 +107,8 @@ catalog = dict(schemaVersion=1, maximumSpeciesId=MAX_ID, source="https://graphql
     species=species, spriteHashes={name: hashlib.sha256(data).hexdigest() for name, data in sorted(assets.items())})
 (OUTPUT / "pokemon-catalog.json").write_text(json.dumps(catalog, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 print(f"Catalog complete: {len(species)} species, {len(assets)} decoded sprites; ZIP {(OUTPUT / 'pokemon-sprites.zip').stat().st_size} bytes", flush=True)
+subprocess.run([sys.executable, str(ROOT / "Windows/tools/build-evolution-rules.py")], check=True)
+evolution_rules = json.loads((OUTPUT / "pokemon-evolution-rules.json").read_text(encoding="utf-8"))
+with (OUTPUT / "SPRITE_SOURCE.txt").open("a", encoding="utf-8") as notice:
+    notice.write(f"Evolution form rules: {evolution_rules['source']}\n")
+    notice.write("Default varieties only; alternate-parent-only descendants are separate hatch roots.\n")
