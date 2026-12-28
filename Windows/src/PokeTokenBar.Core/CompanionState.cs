@@ -10,6 +10,7 @@ public sealed class CompanionState
 
     public long EggUsage { get; set; }
 
+    // Retain legacy saves' count until the egg changes. Clicks no longer modify it.
     public long EggPrayerCount { get; set; }
 
     // Unit basis for banked growth, not a preference. Settings remain authoritative

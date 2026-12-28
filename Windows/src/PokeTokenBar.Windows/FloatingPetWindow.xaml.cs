@@ -26,8 +26,6 @@ public partial class FloatingPetWindow : Window
     private readonly PettingDetector _petting = new();
     private readonly System.Windows.Threading.DispatcherTimer _heartTimer = new()
         { Interval = TimeSpan.FromMilliseconds(1800) };
-    private readonly System.Windows.Threading.DispatcherTimer _prayerTimer = new()
-        { Interval = TimeSpan.FromMilliseconds(750) };
     private readonly System.Windows.Threading.DispatcherTimer _alertTimer = new()
         { Interval = TimeSpan.FromSeconds(6) };
 
@@ -38,7 +36,6 @@ public partial class FloatingPetWindow : Window
         StartIdleAnimation();
         _alertTimer.Tick += (_, _) => { LimitAlertPopup.IsOpen = false; _alertTimer.Stop(); };
         _heartTimer.Tick += (_, _) => HideHearts();
-        _prayerTimer.Tick += (_, _) => HidePrayer();
         IsVisibleChanged += (_, _) =>
         {
             StartIdleAnimation();
@@ -51,7 +48,6 @@ public partial class FloatingPetWindow : Window
     {
         if (!IsVisible) return;
         HideHearts();
-        HidePrayer();
         LimitAlertText.Text = text;
         LimitAlertPopup.IsOpen = true;
         _alertTimer.Stop();
@@ -59,7 +55,6 @@ public partial class FloatingPetWindow : Window
     }
 
     public event EventHandler? OpenRequested;
-    public event EventHandler? PrayRequested;
 
     public event EventHandler? HideRequested;
 
@@ -132,7 +127,7 @@ public partial class FloatingPetWindow : Window
     public void UpdateCompanionState(bool hasActivePokemon, string tooltip)
     {
         _tooltip = tooltip;
-        if (!PetHeartPopup.IsOpen && !PrayerPopup.IsOpen) ToolTip = tooltip;
+        if (!PetHeartPopup.IsOpen) ToolTip = tooltip;
         if (!hasActivePokemon)
         {
             _spritePlayer.SetSprite(null, _animationQuality);
@@ -143,7 +138,6 @@ public partial class FloatingPetWindow : Window
         }
 
         EggVisual.Visibility = Visibility.Collapsed;
-        HidePrayer();
         PetImage.Visibility = PetImage.Source is null ? Visibility.Collapsed : Visibility.Visible;
         FallbackText.Visibility = PetImage.Source is null ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -191,8 +185,7 @@ public partial class FloatingPetWindow : Window
         KeepInsideVisibleWorkArea();
         if (FloatingPetInteraction.IsClick(startLeft, startTop, Left, Top))
         {
-            if (EggVisual.Visibility == Visibility.Visible) PrayRequested?.Invoke(this, EventArgs.Empty);
-            else OpenRequested?.Invoke(this, EventArgs.Empty);
+            OpenRequested?.Invoke(this, EventArgs.Empty);
         }
         else if (!_applyingPosition)
         {
@@ -216,7 +209,6 @@ public partial class FloatingPetWindow : Window
     private void ShowHearts()
     {
         if (!IsVisible || LimitAlertPopup.IsOpen) return;
-        HidePrayer();
         ToolTip = null;
         PetHeartPopup.IsOpen = true;
         _heartTimer.Stop();
@@ -228,9 +220,6 @@ public partial class FloatingPetWindow : Window
     private void PetHeartPopup_OnOpened(object? sender, EventArgs e)
         => MakePopupClickThrough(PetHeartArt);
 
-    private void PrayerPopup_OnOpened(object? sender, EventArgs e)
-        => MakePopupClickThrough(PrayerArt);
-
     private static void MakePopupClickThrough(Visual visual)
     {
         // The decorative bubble must never steal activation or clicks from another app.
@@ -239,44 +228,6 @@ public partial class FloatingPetWindow : Window
             var style = GetWindowLongPtr(source.Handle, GwlExStyle).ToInt64();
             SetWindowLongPtr(source.Handle, GwlExStyle, new IntPtr(style | WsExNoActivate | WsExToolWindow | 0x20));
         }
-    }
-
-    public void ShowPrayer(long count)
-    {
-        if (!IsVisible || EggVisual.Visibility != Visibility.Visible) return;
-        if (SystemParameters.ClientAreaAnimation)
-        {
-            var rotate = new RotateTransform();
-            EggVisual.RenderTransformOrigin = new System.Windows.Point(.5, .75);
-            EggVisual.RenderTransform = rotate;
-            var wobble = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromMilliseconds(500) };
-            foreach (var (milliseconds, angle) in new[] { (0, 0d), (100, -8d), (200, 8d), (320, -4d), (500, 0d) })
-                wobble.KeyFrames.Add(new EasingDoubleKeyFrame(angle, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(milliseconds))));
-            rotate.BeginAnimation(RotateTransform.AngleProperty, wobble);
-        }
-        if (LimitAlertPopup.IsOpen) return;
-        HideHearts();
-        ToolTip = null;
-        PrayerCountText.Text = $"기도 {count:N0}회";
-        PrayerPopup.IsOpen = true;
-        if (SystemParameters.ClientAreaAnimation)
-        {
-            PrayerRise.BeginAnimation(TranslateTransform.YProperty,
-                new DoubleAnimation(0, -20, TimeSpan.FromMilliseconds(750)));
-            PrayerParticle.BeginAnimation(OpacityProperty,
-                new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(750)));
-        }
-        _prayerTimer.Stop();
-        _prayerTimer.Start();
-    }
-
-    private void HidePrayer()
-    {
-        _prayerTimer.Stop();
-        PrayerPopup.IsOpen = false;
-        PrayerParticle.BeginAnimation(OpacityProperty, null);
-        PrayerRise.BeginAnimation(TranslateTransform.YProperty, null);
-        if (!PetHeartPopup.IsOpen) ToolTip = _tooltip;
     }
 
     private void HideHearts()
@@ -290,7 +241,6 @@ public partial class FloatingPetWindow : Window
     {
         _petting.Reset();
         HideHearts();
-        HidePrayer();
         _alertTimer.Stop();
         LimitAlertPopup.IsOpen = false;
     }
